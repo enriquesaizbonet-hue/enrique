@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plataforma Oposiciones IA — Studio de Test</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- pdf.js CDN para extracción de texto de PDF en el navegador -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    .option-card { transition: all 0.14s ease; }
+    .option-card:active:not(:disabled) { transform: scale(0.996); }
+    .drop-active { border-color: #10b981 !important; background-color: rgba(16, 185, 129, 0.08) !important; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-blue-600 selection:text-white">
+  <!-- Cabecera superior fija -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-slate-950/90 border-b border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-blue-950/60 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold text-white tracking-tight truncate">Plataforma Oposiciones IA</h1>
+          <p class="text-[11px] text-emerald-400 font-semibold uppercase tracking-wider truncate">Estudio inteligente · LocalStorage</p>
+        </div>
+      </div>
+
+      <!-- Copia de seguridad Exportar / Importar JSON -->
+      <div class="flex items-center gap-2">
+        <button
+          id="btnExportJson"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition cursor-pointer flex items-center gap-1.5"
+          title="Descargar copia de seguridad con todos los temas y preguntas falladas"
+        >
+          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          Exportar .json
+        </button>
+
+        <button
+          id="btnImportJson"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 transition cursor-pointer flex items-center gap-1.5"
+          title="Restaurar temas y preguntas falladas desde un archivo .json"
+        >
+          <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+          </svg>
+          Importar .json
+        </button>
+        <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+      </div>
+    </div>
+
+    <!-- Navegación principal por pestañas -->
+    <nav class="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-2 overflow-x-auto" aria-label="Navegación principal">
+      <button data-tab="library" class="nav-tab shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer">
+        Biblioteca
+      </button>
+      <button data-tab="failed" class="nav-tab shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center gap-2">
+        <span>Preguntas falladas</span>
+        <span id="failedCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">0</span>
+      </button>
+      <button data-tab="mix" class="nav-tab shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer">
+        Mezclar temas
+      </button>
+      <button data-tab="create" class="nav-tab shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer">
+        Subir / Crear tema
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <!-- Aviso / Toast global -->
+    <div id="globalMessage" class="hidden rounded-xl px-4 py-3 text-sm border" role="alert"></div>
+
+    <!-- ==================== VISTA 1: BIBLIOTECA ==================== -->
+    <section id="viewLibrary" class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white">Tu Biblioteca de Temas</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Selecciona cualquier tema para iniciar un test interactivo, añadir más preguntas o gestionarlo.
+          </p>
+        </div>
+        <button
+          id="btnGoCreateFromLib"
+          type="button"
+          class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white shadow-lg transition cursor-pointer self-start sm:self-auto"
+        >
+          + Subir / Crear tema
+        </button>
+      </div>
+
+      <div id="libraryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== VISTA 2: PREGUNTAS FALLADAS ==================== -->
+    <section id="viewFailed" class="hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-rose-400">Repaso inteligente</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Archivo de Preguntas Falladas</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Cada vez que corriges un test, los fallos se archivan aquí automáticamente con su tema de origen y contador de fallos.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="btnStartFailedExam"
+            type="button"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-lg transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Hacer test de solo falladas
+          </button>
+          <button
+            id="btnClearFailedAll"
+            type="button"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Vaciar archivo
+          </button>
+        </div>
+      </div>
+
+      <div id="failedListContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== VISTA 3: MEZCLAR TEMAS ==================== -->
+    <section id="viewMix" class="hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-6 shadow-xl">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Simulacro personalizado</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Mezclar Temas</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Elige uno o varios temas de tu biblioteca (y opcionalmente incluye tus preguntas falladas). Se barajarán aleatoriamente con Fisher-Yates.
+          </p>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Selecciona los temas a incluir</h3>
+            <button id="btnToggleAllMixTopics" type="button" class="text-xs font-semibold text-blue-400 hover:text-blue-300 cursor-pointer">
+              Marcar / Desmarcar todos
+            </button>
+          </div>
+          <div id="mixTopicsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <!-- Opción incluir o solo falladas -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Integración con Preguntas Falladas</h3>
+          <div class="flex flex-wrap gap-4 text-xs sm:text-sm">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="mixFailedMode" value="none" checked class="accent-blue-500" />
+              <span class="text-slate-200">Solo los temas marcados</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="mixFailedMode" value="include" class="accent-emerald-500" />
+              <span class="text-slate-200">Incluir también falladas</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="mixFailedMode" value="only" class="accent-rose-500" />
+              <span class="text-slate-200">Solo preguntas falladas</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+          <div>
+            <label for="mixCountSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+              Cantidad de preguntas
+            </label>
+            <select id="mixCountSelect" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-blue-500 outline-none">
+              <option value="5">5 preguntas</option>
+              <option value="10" selected>10 preguntas</option>
+              <option value="15">15 preguntas</option>
+              <option value="20">20 preguntas</option>
+              <option value="30">30 preguntas</option>
+              <option value="50">50 preguntas</option>
+              <option value="all">Todas las disponibles</option>
+            </select>
+          </div>
+
+          <button
+            id="btnStartMixedExam"
+            type="button"
+            class="w-full px-6 py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white shadow-lg transition cursor-pointer"
+          >
+            Generar simulacro mezclado
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 4: SUBIR / CREAR TEMA ==================== -->
+    <section id="viewCreate" class="hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-6 shadow-xl">
+        <div class="border-b border-slate-800 pb-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-400">Generador automático con Gemini IA</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Subir / Crear nuevo Tema</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Sube un PDF (extracción con pdf.js), .txt o .md, o pega tus apuntes. El sistema generará preguntas tipo test de 4 opciones con explicación técnica.
+          </p>
+        </div>
+
+        <!-- API Key opcional (guardada en localStorage) -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div class="flex-1 min-w-0">
+            <label for="geminiApiKeyInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">
+              API Key de Gemini (opcional)
+            </label>
+            <input
+              id="geminiApiKeyInput"
+              type="password"
+              placeholder="Déjalo vacío si el entorno ya la aporta o introduce tu clave"
+              class="w-full px-3.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-blue-500 outline-none"
+            />
+          </div>
+          <button
+            id="btnSaveApiKey"
+            type="button"
+            class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition cursor-pointer shrink-0 sm:mt-5"
+          >
+            Guardar clave local
+          </button>
+        </div>
+
+        <!-- Nombre del tema -->
+        <div>
+          <label for="newTopicTitle" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+            Nombre del tema
+          </label>
+          <input
+            id="newTopicTitle"
+            type="text"
+            placeholder="Ej.: Tema 12: Extinción en interiores y ventilación"
+            class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 outline-none text-sm text-white placeholder-slate-500"
+          />
+        </div>
+
+        <!-- Zona Drag & Drop -->
+        <div
+          id="dropZone"
+          class="border-2 border-dashed border-slate-700 hover:border-blue-500/70 rounded-2xl p-6 sm:p-8 text-center bg-slate-950/60 transition cursor-pointer"
+        >
+          <input id="fileUploadInput" type="file" accept=".pdf,.txt,.md" class="hidden" />
+          <div class="w-12 h-12 rounded-2xl bg-blue-500/15 border border-blue-500/30 mx-auto flex items-center justify-center mb-3">
+            <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-white">Arrastra aquí tu archivo .pdf, .txt o .md, o haz clic</p>
+          <p class="text-xs text-slate-400 mt-1">Extracción automática de texto en tu navegador</p>
+          <div id="uploadedFileBadge" class="hidden mt-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold"></div>
+        </div>
+
+        <!-- Pegar apuntes -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label for="newTopicText" class="text-xs font-bold uppercase tracking-wider text-slate-300">
+              O pega tus apuntes directamente
+            </label>
+            <button id="btnClearTopicText" type="button" class="text-xs text-slate-400 hover:text-emerald-400 cursor-pointer">Limpiar</button>
+          </div>
+          <textarea
+            id="newTopicText"
+            rows="6"
+            placeholder="Pega aquí el contenido del tema para generar preguntas..."
+            class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 outline-none text-sm text-slate-200 placeholder-slate-500 resize-y"
+          ></textarea>
+        </div>
+
+        <!-- Cantidad y dificultad -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="genCountSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+              Cantidad de preguntas
+            </label>
+            <select id="genCountSelect" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-blue-500 outline-none">
+              <option value="5">5 preguntas</option>
+              <option value="10" selected>10 preguntas</option>
+              <option value="15">15 preguntas</option>
+              <option value="20">20 preguntas</option>
+            </select>
+          </div>
+          <div>
+            <label for="genDiffSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+              Dificultad
+            </label>
+            <select id="genDiffSelect" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-blue-500 outline-none">
+              <option value="Básico">Básico</option>
+              <option value="Medio" selected>Medio</option>
+              <option value="Oposición">Oposición</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Indicador de carga -->
+        <div id="genSpinner" class="hidden rounded-xl bg-blue-950/60 border border-blue-500/40 p-4 flex items-center gap-3">
+          <div class="w-5 h-5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin shrink-0"></div>
+          <div class="text-xs sm:text-sm text-blue-100">
+            <span class="font-bold">Generando test con Gemini IA...</span>
+            <span class="block text-blue-300 mt-0.5">Analizando apuntes y creando preguntas de 4 opciones con explicación.</span>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button
+            id="btnGenerateTopic"
+            type="button"
+            class="w-full sm:w-auto px-7 py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white shadow-lg transition cursor-pointer"
+          >
+            Generar Test con IA
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 5: MODO EXAMEN INTERACTIVO ==================== -->
+    <section id="viewExam" class="hidden space-y-6">
+      <!-- Barra superior del examen -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-lg">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="examModeBadge" class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                Modo Examen
+              </span>
+              <span id="examMetaText" class="text-xs text-slate-400"></span>
+            </div>
+            <h2 id="examTitleText" class="text-lg sm:text-xl font-extrabold text-white mt-1 truncate"></h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Temporizador opcional -->
+            <button
+              id="btnToggleTimer"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-950 hover:bg-slate-800 text-slate-200 border border-slate-700 flex items-center gap-1.5 cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+              </svg>
+              <span id="timerValue">00:00</span>
+              <span id="timerLabel" class="text-[10px] text-slate-400">(OFF)</span>
+            </button>
+
+            <!-- Selector de penalización -->
+            <select
+              id="penaltyModeSelect"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-950 text-slate-200 border border-slate-700 outline-none focus:border-blue-500"
+            >
+              <option value="none">Sin penalización</option>
+              <option value="3to1">Penalización: 3 mal = -1 bien</option>
+            </select>
+
+            <button
+              id="btnBackToLibraryTop"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer"
+            >
+              Volver a Biblioteca
+            </button>
+          </div>
+        </div>
+
+        <!-- Progreso -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs text-slate-300">
+            <span id="examProgressText">Respondidas: 0 de 0</span>
+            <span id="examProgressPct" class="font-bold text-emerald-400">0%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-950 overflow-hidden border border-slate-800">
+            <div id="examProgressBar" class="h-full w-0 bg-gradient-to-r from-blue-600 to-emerald-500 transition-all duration-300"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel de resultados tras corregir -->
+      <div id="examResultsPanel" class="hidden bg-gradient-to-br from-slate-900 to-slate-800/90 border border-emerald-500/40 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-700 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Resultado final</span>
+            <h3 id="resGradeHeading" class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Nota: 0.00 / 10</h3>
+            <p id="resGradeSubtitle" class="text-xs sm:text-sm text-slate-300 mt-1"></p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnRetryExam" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer">
+              Reintentar
+            </button>
+            <button id="btnBackToLibraryResults" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">
+              Volver a Biblioteca
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+            <div class="text-xs text-slate-400">Aciertos</div>
+            <div id="resCorrect" class="text-2xl font-extrabold text-emerald-400 mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+            <div class="text-xs text-slate-400">Fallos</div>
+            <div id="resWrong" class="text-2xl font-extrabold text-rose-400 mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+            <div class="text-xs text-slate-400">En blanco</div>
+            <div id="resBlank" class="text-2xl font-extrabold text-amber-400 mt-0.5">0</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+            <div class="text-xs text-slate-400">Nota / 10</div>
+            <div id="resScore" class="text-2xl font-extrabold text-white mt-0.5">0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contenedor de preguntas -->
+      <div id="examQuestionsContainer" class="space-y-4"></div>
+
+      <!-- Barra inferior de acción -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xl">
+        <p id="examFooterText" class="text-xs sm:text-sm text-slate-300 text-center sm:text-left">
+          Sin pistas previas antes de corregir. Los fallos se guardarán automáticamente en «Preguntas falladas».
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-2.5 w-full sm:w-auto">
+          <button id="btnRetryBottom" type="button" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">
+            Reintentar
+          </button>
+          <button id="btnGradeExam" type="button" class="w-full sm:w-auto px-7 py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-blue-600 to-emerald-500 hover:from-blue-500 hover:to-emerald-400 text-white shadow-lg cursor-pointer">
+            Corregir test
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal para añadir preguntas extra a un tema existente -->
+  <div id="addQuestionsModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-bold text-white">Añadir preguntas al tema</h3>
+          <p id="addModalTopicName" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button id="btnCloseAddModal" type="button" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Cantidad</label>
+          <select id="addExtraCount" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+            <option value="5" selected>5 preguntas</option>
+            <option value="10">10 preguntas</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Dificultad</label>
+          <select id="addExtraDiff" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+            <option value="Básico">Básico</option>
+            <option value="Medio">Medio</option>
+            <option value="Oposición" selected>Oposición</option>
+          </select>
+        </div>
+      </div>
+      <div id="addExtraSpinner" class="hidden text-xs text-blue-300 flex items-center gap-2">
+        <span class="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></span>
+        Generando preguntas con Gemini IA...
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btnCancelAddModal" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">Cancelar</button>
+        <button id="btnConfirmAddExtra" type="button" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Generar y añadir</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Configuración de worker de pdf.js
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const KEYS = {
+      TOPICS: 'opo_ia_topics_v1',
+      FAILED: 'opo_ia_failed_v1',
+      API_KEY: 'opo_ia_gemini_key_v1'
+    };
+
+    // Tema precargado: IVASPE Tema 15 con 12 preguntas reales de oposición de bomberos
+    const DEFAULT_TOPIC = {
+      id: 'ivaspe-tema-15',
+      title: 'IVASPE Tema 15: Bombas e hidráulica básica',
+      difficulty: 'Oposición',
+      createdAt: 'Precargado',
+      sourceText: `IVASPE Tema 15 Bombas e hidráulica básica:
+1 atm = 1,01325 bar = 760 mmHg = 10,33 m.c.a. = 101325 Pa.
+Ecuación fundamental hidrostática: p = rho * g * h. No influye forma ni cantidad ni velocidad.
+Principio de Pascal: la presión en un fluido incompresible se transmite con igual intensidad en todas direcciones.
+Número de Reynolds: <2000 laminar, 2000-4000 transición, >4000 turbulento.
+Ecuación de continuidad: Q = S * v.
+Bernoulli y Darcy-Weisbach: pérdidas proporcionales a L y Q^2, inversamente proporcionales a D^5.
+Efecto Venturi: estrechamiento aumenta velocidad y baja presión estática (succión). Reacción en lanza a 7 bar: R = 0,06 * Q.
+Golpe de ariete (pulso de Zhukowski): sobrepresión y depresión por cierre brusco.
+Bombas centrífugas: difusor y voluta transforman energía cinética (velocidad) en presión.
+Leyes de semejanza: Q ~ N, H ~ N^2, P ~ N^3.
+Acoplamiento en serie suma alturas (Q igual); en paralelo suma caudales (H igual).
+Cavitación: evitarla con NPSHdisp > NPSHreq.
+Sifón y recirculación: resistencia de cisterna 5-7 bar, válvula térmica UNE-EN 1028 dispara a 65-75°C en clima templado.`,
+      questions: [
+        {
+          id: 'ivaspe15-q1',
+          question: 'Según las equivalencias de unidades de presión del temario, ¿cuál es el valor correcto de la presión atmosférica normalizada a nivel del mar?',
+          options: {
+            A: '1 atm = 1,013 bar = 10,33 m.c.a. = 101.325 Pa.',
+            B: '1 atm = 10,13 bar = 1,033 m.c.a. = 10.132 Pa.',
+            C: '1 atm = 0,760 bar = 7,60 m.c.a. = 100.000 Pa.',
+            D: '1 atm = 1,000 bar = 14,7 m.c.a. = 760 Pa.'
+          },
+          correct: 'A',
+          explanation: 'El temario fija la equivalencia: 1 atm = 760 mm de Hg (Torr) = 1,01325 bar = 101.325 Pa = 10,33 m.c.a. = 1,033 kp/cm².'
+        },
+        {
+          id: 'ivaspe15-q2',
+          question: 'De acuerdo con el principio de Pascal y la ecuación fundamental de la hidrostática (p = ρ · g · h), ¿qué afirmación es correcta en una instalación vertical en volado llena de agua en reposo?',
+          options: {
+            A: 'La presión en la base es mayor cuanto mayor sea el diámetro de la manguera.',
+            B: 'La presión en la base es la misma independientemente del diámetro de la manguera (Ø25, Ø45 o Ø70 mm).',
+            C: 'La presión depende de la cantidad total de litros almacenados en el tramo.',
+            D: 'La presión es menor en el fondo que a media altura.'
+          },
+          correct: 'B',
+          explanation: 'Por la ecuación fundamental de la hidrostática y el principio de Pascal, la presión estática depende solo de la profundidad/altura (h) y la densidad (ρ), no de la forma ni de la cantidad de fluido.'
+        },
+        {
+          id: 'ivaspe15-q3',
+          question: 'Según el número de Reynolds (Re), ¿cuándo se considera que un flujo circula en régimen laminar y cuándo en régimen turbulento?',
+          options: {
+            A: 'Laminar si Re < 1000 y turbulento si Re > 2000.',
+            B: 'Laminar si Re < 2000 y turbulento si Re > 4000 (entre 2000 y 4000 es transición).',
+            C: 'Laminar si Re > 4000 y turbulento si Re < 2000.',
+            D: 'Laminar si Re ≤ 4000 y turbulento si Re > 6000.'
+          },
+          correct: 'B',
+          explanation: 'El régimen es laminar cuando Re < 2000, de transición entre 2000 y 4000, y turbulento cuando Re > 4000.'
+        },
+        {
+          id: 'ivaspe15-q4',
+          question: 'Según la ecuación de continuidad (Q = S · v) en una conducción sin derivaciones y flujo permanente, si la manguera reduce su sección transversal a la mitad:',
+          options: {
+            A: 'La velocidad del fluido se reduce a la mitad.',
+            B: 'La velocidad del fluido se duplica para mantener el caudal constante.',
+            C: 'El caudal se duplica automáticamente.',
+            D: 'La velocidad no varía.'
+          },
+          correct: 'B',
+          explanation: 'Al ser Q = S₁·v₁ = S₂·v₂ = cte, si la sección S disminuye a la mitad, la velocidad v debe duplicarse.'
+        },
+        {
+          id: 'ivaspe15-q5',
+          question: 'Según la ecuación de Bernoulli y la ecuación de pérdidas de carga de Darcy-Weisbach, las pérdidas de carga continuas son:',
+          options: {
+            A: 'Directamente proporcionales al cuadrado del caudal (Q²) e inversamente proporcionales a la quinta potencia del diámetro (D⁵).',
+            B: 'Directamente proporcionales al caudal (Q) y al diámetro (D).',
+            C: 'Inversamente proporcionales a la longitud (L) y al cuadrado del caudal (Q²).',
+            D: 'Independientes del diámetro interior de la manguera.'
+          },
+          correct: 'A',
+          explanation: 'En Darcy-Weisbach (Hf = f·8·L·Q² / (π²·g·D⁵)), las pérdidas crecen con L y Q² y disminuyen drásticamente al aumentar el diámetro (D⁵).'
+        },
+        {
+          id: 'ivaspe15-q6',
+          question: 'En un estrechamiento de una tubería se produce el efecto Venturi (aumento de velocidad y descenso de presión estática). Respecto a la reacción en punta de lanza trabajando a 7 bar, ¿cuál es su fórmula simplificada?',
+          options: {
+            A: 'R = 0,60 · Q (el 60% del caudal).',
+            B: 'R = 0,06 · Q (el 6% del caudal seleccionado).',
+            C: 'R = 6 · Q.',
+            D: 'R = Q / 0,06.'
+          },
+          correct: 'B',
+          explanation: 'A una presión en lanza de 7 bar, la reacción aproximada en kg es R = 0,06 · Q, es decir, el 6% del valor seleccionado en el selector de caudal (lpm).'
+        },
+        {
+          id: 'ivaspe15-q7',
+          question: '¿Qué es el golpe de ariete (o pulso de Zhukowski) en una instalación hidráulica contra incendios?',
+          options: {
+            A: 'Una caída permanente de tensión en la bomba de cebado.',
+            B: 'Una sobrepresión y depresión consecutivas provocadas al variar bruscamente el caudal (por ejemplo, al cerrar de golpe una válvula o lanza).',
+            C: 'La pérdida de carga continua por rozamiento en mangueras de 70 mm.',
+            D: 'Un fenómeno exclusivo de la aspiración en vacío absoluto.'
+          },
+          correct: 'B',
+          explanation: 'Al detener bruscamente el fluido, su energía cinética se transforma en una onda de sobrepresión seguida de una depresión que viaja en sentido contrario y puede romper conductos.'
+        },
+        {
+          id: 'ivaspe15-q8',
+          question: 'Dentro de una bomba centrífuga, ¿cuál es la función principal del difusor y de la voluta?',
+          options: {
+            A: 'Aumentar la velocidad del agua reduciendo su presión.',
+            B: 'Transformar la energía cinética (velocidad) procedente del rodete en energía de presión.',
+            C: 'Actuar únicamente como filtro de partículas sólidas en la aspiración.',
+            D: 'Evitar que el motor del vehículo supere las 1.500 rpm.'
+          },
+          correct: 'B',
+          explanation: 'Tanto el difusor (cuando existe, obligatorio en multicelulares) como la voluta (caja espiral) reducen la velocidad del fluido convirtiendo ese exceso de energía cinética en energía de presión.'
+        },
+        {
+          id: 'ivaspe15-q9',
+          question: 'Según las leyes de semejanza en bombas centrífugas, al modificar la velocidad de giro N (r.p.m.) del rodete, ¿cómo varían el caudal (Q), la altura (H) y la potencia hidráulica (P)?',
+          options: {
+            A: 'Q ~ N, H ~ N² y P ~ N³.',
+            B: 'Q ~ N², H ~ N y P ~ N³.',
+            C: 'Q ~ N, H ~ N y P ~ N².',
+            D: 'Q ~ 1/N, H ~ N² y P ~ N³.'
+          },
+          correct: 'A',
+          explanation: 'Las leyes de semejanza establecen: Q\'/Q = N\'/N, H\'/H = (N\'/N)² y P\'/P = (N\'/N)³.'
+        },
+        {
+          id: 'ivaspe15-q10',
+          question: '¿Qué resultado se obtiene al acoplar dos bombas centrífugas idénticas en serie frente a acoplarlas en paralelo?',
+          options: {
+            A: 'En serie se suman los caudales; en paralelo se suman las alturas.',
+            B: 'En serie se suman las alturas (manteniendo el caudal); en paralelo se suman los caudales (conservando la altura).',
+            C: 'En ambos casos se duplican tanto la altura como el caudal.',
+            D: 'El acoplamiento en serie solo sirve para aspiración.'
+          },
+          correct: 'B',
+          explanation: 'En serie (ej. etapas de un BUP): H = H₁ + H₂ y Q igual. En paralelo: Q = Q₁ + Q₂ y H igual.'
+        },
+        {
+          id: 'ivaspe15-q11',
+          question: '¿Qué condición debe cumplirse para que no aparezca cavitación en una bomba centrífuga?',
+          options: {
+            A: 'NPSHdisp < NPSHreq.',
+            B: 'NPSHdisp > NPSHreq.',
+            C: 'NPSHdisp = 0.',
+            D: 'Aumentar la altura de aspiración por encima de 10,33 metros.'
+          },
+          correct: 'B',
+          explanation: 'La altura neta positiva en aspiración disponible de la instalación (NPSHdisp) debe ser mayor que la requerida por la bomba (NPSHreq) para evitar vaporización e implosión sobre los álabes.'
+        },
+        {
+          id: 'ivaspe15-q12',
+          question: 'Respecto al sifón (válvula de llenado de cisterna) y la protección térmica de las bombas contra incendios (UNE-EN 1028), ¿qué afirmación es correcta?',
+          options: {
+            A: 'Las cisternas resisten unos 5–7 bar (no se recomienda refrigerar con el sifón por encima de esas presiones) y la válvula térmica suele disparar entre 65 °C y 75 °C en clima templado.',
+            B: 'Las cisternas soportan hasta 40 bar sin riesgo, por lo que puede abrirse el sifón en alta presión.',
+            C: 'La válvula térmica dispara a 20 °C y redirige el agua a la cisterna.',
+            D: 'El sifón está diseñado exclusivamente para trabajar con espumógeno.'
+          },
+          correct: 'A',
+          explanation: 'Las cisternas tienen una resistencia al impacto de unos 5–7 bar. La válvula térmica (desde 2004, UNE-EN 1028) se dispara orientativamente entre 65 °C y 75 °C en climas templados.'
+        }
+      ]
+    };
+
+    // Estado de la aplicación
+    const state = {
+      topics: [],
+      failedQuestions: [],
+      apiKey: '',
+      activeTab: 'library', // 'library' | 'failed' | 'mix' | 'create' | 'exam'
+      // Estado del examen activo
+      exam: {
+        title: '',
+        mode: 'topic', // 'topic' | 'failed' | 'mix'
+        questions: [],
+        answers: {},   // { [idx]: 'A'|'B'|'C'|'D' }
+        graded: false,
+        removeOnCorrect: {} // { [questionId]: boolean } para repaso de falladas
+      },
+      timerEnabled: false,
+      timerSeconds: 0,
+      timerInterval: null,
+      uploadedText: '',
+      addTargetTopicId: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // Persistencia en localStorage
+    function loadStorage() {
+      try {
+        const savedTopics = JSON.parse(localStorage.getItem(KEYS.TOPICS) || 'null');
+        if (Array.isArray(savedTopics) && savedTopics.length > 0) {
+          state.topics = savedTopics;
+        } else {
+          state.topics = [DEFAULT_TOPIC];
+        }
+        const savedFailed = JSON.parse(localStorage.getItem(KEYS.FAILED) || '[]');
+        state.failedQuestions = Array.isArray(savedFailed) ? savedFailed : [];
+        state.apiKey = localStorage.getItem(KEYS.API_KEY) || '';
+      } catch (e) {
+        state.topics = [DEFAULT_TOPIC];
+        state.failedQuestions = [];
+      }
+      if (!state.topics.some((t) => t.id === DEFAULT_TOPIC.id)) {
+        state.topics.unshift(DEFAULT_TOPIC);
+      }
+      saveStorage();
+      $('geminiApiKeyInput').value = state.apiKey;
+    }
+
+    function saveStorage() {
+      try {
+        localStorage.setItem(KEYS.TOPICS, JSON.stringify(state.topics));
+        localStorage.setItem(KEYS.FAILED, JSON.stringify(state.failedQuestions));
+      } catch (e) {
+        showMessage('El almacenamiento local está lleno. Exporta una copia de seguridad.', 'warn');
+      }
+      $('failedCountBadge').textContent = state.failedQuestions.length;
+    }
+
+    function showMessage(text, type = 'info') {
+      const box = $('globalMessage');
+      const styles = {
+        info: 'bg-blue-950/80 border-blue-500/40 text-blue-200',
+        success: 'bg-emerald-950/80 border-emerald-500/40 text-emerald-200',
+        warn: 'bg-amber-950/80 border-amber-500/40 text-amber-200',
+        error: 'bg-rose-950/80 border-rose-500/40 text-rose-200'
+      };
+      box.className = `rounded-xl px-4 py-3 text-sm border ${styles[type] || styles.info}`;
+      box.textContent = text;
+      box.classList.remove('hidden');
+    }
+
+    function hideMessage() {
+      $('globalMessage').classList.add('hidden');
+    }
+
+    // Fisher-Yates shuffle
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Temporizador
+    function formatTime(s) {
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.timerInterval = setInterval(() => {
+        state.timerSeconds++;
+        $('timerValue').textContent = formatTime(state.timerSeconds);
+      }, 1000);
+    }
+
+    function resetTimer() {
+      stopTimer();
+      state.timerSeconds = 0;
+      $('timerValue').textContent = '00:00';
+      if (state.timerEnabled && !state.exam.graded && state.activeTab === 'exam') {
+        startTimer();
+      }
+    }
+
+    // Navegación por pestañas
+    function switchTab(tab) {
+      state.activeTab = tab;
+      hideMessage();
+      stopTimer();
+
+      ['viewLibrary', 'viewFailed', 'viewMix', 'viewCreate', 'viewExam'].forEach((id) => {
+        $(id).classList.add('hidden');
+      });
+
+      if (tab === 'library') {
+        $('viewLibrary').classList.remove('hidden');
+        renderLibrary();
+      } else if (tab === 'failed') {
+        $('viewFailed').classList.remove('hidden');
+        renderFailedView();
+      } else if (tab === 'mix') {
+        $('viewMix').classList.remove('hidden');
+        renderMixView();
+      } else if (tab === 'create') {
+        $('viewCreate').classList.remove('hidden');
+      } else if (tab === 'exam') {
+        $('viewExam').classList.remove('hidden');
+        renderExam();
+        if (state.timerEnabled && !state.exam.graded) startTimer();
+      }
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-tab shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white shadow transition cursor-pointer flex items-center gap-2'
+          : 'nav-tab shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition cursor-pointer flex items-center gap-2';
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Renderizar Biblioteca
+    function renderLibrary() {
+      const grid = $('libraryGrid');
+      grid.innerHTML = state.topics.map((t) => {
+        const isDefault = t.id === DEFAULT_TOPIC.id;
+        return `
+          <article class="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-lg transition">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${isDefault ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-blue-500/15 text-blue-300 border border-blue-500/30'}">
+                  ${t.difficulty || 'Oposición'}
+                </span>
+                <span class="text-xs font-semibold text-slate-400">${t.questions.length} preguntas</span>
+              </div>
+              <h3 class="text-base font-bold text-white leading-snug">${t.title}</h3>
+              <p class="text-xs text-slate-400 mt-1">Añadido: ${t.createdAt || 'Local'}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                data-action="start-topic"
+                data-id="${t.id}"
+                class="flex-1 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition cursor-pointer"
+              >
+                Hacer test
+              </button>
+              <button
+                type="button"
+                data-action="add-questions"
+                data-id="${t.id}"
+                class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition cursor-pointer"
+              >
+                Añadir preguntas
+              </button>
+              <button
+                type="button"
+                data-action="delete-topic"
+                data-id="${t.id}"
+                ${isDefault ? 'disabled title="Tema precargado base"' : ''}
+                class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 hover:border-rose-500/40 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+              >
+                Eliminar
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Renderizar Preguntas Falladas
+    function renderFailedView() {
+      const container = $('failedListContainer');
+      const hasFailed = state.failedQuestions.length > 0;
+      $('btnStartFailedExam').disabled = !hasFailed;
+      $('btnClearFailedAll').disabled = !hasFailed;
+
+      if (!hasFailed) {
+        container.innerHTML = `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 mx-auto flex items-center justify-center mb-3">
+              <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+              </svg>
+            </div>
+            <h3 class="text-base font-bold text-white">No tienes preguntas falladas guardadas</h3>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">Cuando falles alguna pregunta al corregir un test, aparecerá automáticamente aquí para repasar.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = state.failedQuestions.map((q) => `
+        <article class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div class="space-y-2 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                ${q.topicTitle}
+              </span>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                Fallada ${q.timesFailed || 1} ${q.timesFailed === 1 ? 'vez' : 'veces'}
+              </span>
+            </div>
+            <p class="text-sm font-semibold text-white leading-snug">${q.question}</p>
+            <p class="text-xs text-slate-400"><span class="text-emerald-400 font-semibold">Correcta (${q.correct}):</span> ${q.options[q.correct]}</p>
+          </div>
+          <button
+            type="button"
+            data-remove-failed-id="${q.id}"
+            class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-rose-950 text-rose-300 border border-slate-700 hover:border-rose-500/40 transition cursor-pointer self-start"
+          >
+            Eliminar
+          </button>
+        </article>
+      `).join('');
+    }
+
+    // Renderizar Mezclar Temas
+    function renderMixView() {
+      const list = $('mixTopicsList');
+      list.innerHTML = state.topics.map((t) => `
+        <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-blue-500/50 cursor-pointer transition">
+          <div class="flex items-center gap-3 min-w-0">
+            <input type="checkbox" class="mix-topic-checkbox accent-emerald-500 w-4 h-4 shrink-0" value="${t.id}" checked />
+            <span class="text-xs sm:text-sm font-semibold text-slate-200 truncate">${t.title}</span>
+          </div>
+          <span class="text-[11px] font-semibold text-slate-400 shrink-0">${t.questions.length} preg.</span>
+        </label>
+      `).join('');
+    }
+
+    // Iniciar examen
+    function startExam({ title, mode, questions }) {
+      state.exam = {
+        title,
+        mode,
+        questions,
+        answers: {},
+        graded: false,
+        removeOnCorrect: {}
+      };
+      resetTimer();
+      switchTab('exam');
+    }
+
+    // Renderizar modo examen
+    function renderExam() {
+      const { title, mode, questions, answers, graded } = state.exam;
+      const total = questions.length;
+      const answeredCount = Object.keys(answers).length;
+      const pct = total > 0 ? Math.round((answeredCount / total) * 100) : 0;
+
+      $('examTitleText').textContent = title;
+      $('examMetaText').textContent = `${total} preguntas`;
+      $('examModeBadge').textContent =
+        mode === 'failed' ? 'Repaso de falladas' :
+        mode === 'mix' ? 'Simulacro mezclado' : 'Test de tema';
+      $('examModeBadge').className =
+        mode === 'failed'
+          ? 'text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30'
+          : 'text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-500/30';
+
+      $('examProgressText').textContent = `Respondidas: ${answeredCount} de ${total}`;
+      $('examProgressPct').textContent = `${pct}%`;
+      $('examProgressBar').style.width = `${pct}%`;
+      $('examResultsPanel').classList.toggle('hidden', !graded);
+
+      const container = $('examQuestionsContainer');
+      container.innerHTML = questions.map((q, idx) => {
+        const userAns = answers[idx];
+        const isCorrect = graded && userAns === q.correct;
+        const isWrong = graded && userAns && userAns !== q.correct;
+        const isBlank = graded && !userAns;
+
+        let borderCls = 'border-slate-800';
+        let badgeHtml = q.topicTitle
+          ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 truncate max-w-[240px]">${q.topicTitle}</span>`
+          : '';
+
+        if (graded) {
+          if (isCorrect) {
+            borderCls = 'border-emerald-500/60';
+            badgeHtml = `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Acierto</span>`;
+          } else if (isWrong) {
+            borderCls = 'border-rose-500/60';
+            badgeHtml = `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">Fallo</span>`;
+          } else if (isBlank) {
+            borderCls = 'border-amber-500/60';
+            badgeHtml = `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">En blanco</span>`;
+          }
+        }
+
+        const optsHtml = ['A', 'B', 'C', 'D'].map((letter) => {
+          const selected = userAns === letter;
+          let cls = 'bg-slate-950/60 border-slate-800 hover:border-slate-600 text-slate-200';
+          let pillCls = 'bg-slate-800 text-slate-300 border-slate-700';
+
+          if (!graded && selected) {
+            cls = 'bg-blue-600/20 border-blue-500 text-white ring-1 ring-blue-500/50';
+            pillCls = 'bg-blue-600 text-white border-blue-500';
+          } else if (graded) {
+            if (letter === q.correct) {
+              cls = 'bg-emerald-950/70 border-emerald-500 text-emerald-100 ring-1 ring-emerald-500/50';
+              pillCls = 'bg-emerald-600 text-white border-emerald-500';
+            } else if (selected && letter !== q.correct) {
+              cls = 'bg-rose-950/70 border-rose-500 text-rose-100 ring-1 ring-rose-500/50';
+              pillCls = 'bg-rose-600 text-white border-rose-500';
+            } else {
+              cls = 'bg-slate-950/40 border-slate-800/70 text-slate-400';
+            }
+          }
+
+          return `
+            <button
+              type="button"
+              data-qidx="${idx}"
+              data-opt="${letter}"
+              ${graded ? 'disabled' : ''}
+              class="option-card w-full text-left flex items-start gap-3 p-3.5 rounded-xl border ${cls} ${graded ? 'cursor-default' : 'cursor-pointer'}"
+            >
+              <span class="w-7 h-7 rounded-lg border ${pillCls} flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">${letter}</span>
+              <span class="text-sm leading-relaxed">${q.options[letter]}</span>
+            </button>
+          `;
+        }).join('');
+
+        // Botón para quitar del archivo de falladas cuando se acierta en modo Repaso de falladas
+        const removeFromFailedHtml = (graded && mode === 'failed' && isCorrect) ? `
+          <div class="mt-3 flex items-center justify-between gap-2 bg-emerald-950/40 border border-emerald-500/30 rounded-xl px-3.5 py-2">
+            <span class="text-xs text-emerald-200 font-medium">¡La has acertado! ¿Quieres quitarla del archivo de falladas?</span>
+            <button
+              type="button"
+              data-dismiss-failed-id="${q.id}"
+              class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer shrink-0"
+            >
+              Quitar de falladas
+            </button>
+          </div>
+        ` : '';
+
+        const expHtml = graded ? `
+          <div class="mt-4 rounded-xl bg-slate-950/90 border border-slate-700/80 p-3.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+            <span class="font-bold text-emerald-400">Correcta: ${q.correct}.</span>
+            <span class="text-slate-300 ml-1">${q.explanation}</span>
+          </div>
+          ${removeFromFailedHtml}
+        ` : '';
+
+        return `
+          <article class="bg-slate-900 border ${borderCls} rounded-2xl p-4 sm:p-6 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-800 text-emerald-400 border border-slate-700">
+                Pregunta ${idx + 1}
+              </span>
+              ${badgeHtml}
+            </div>
+            <h3 class="text-sm sm:text-base font-semibold text-white leading-snug mb-4">${q.question}</h3>
+            <div class="grid grid-cols-1 gap-2.5">${optsHtml}</div>
+            ${expHtml}
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Corregir examen y guardar fallos en localStorage
+    function gradeExam() {
+      const { questions, answers } = state.exam;
+      const total = questions.length;
+      if (total === 0) return;
+
+      let correct = 0;
+      let wrong = 0;
+      let blank = 0;
+      let newFailsCount = 0;
+
+      questions.forEach((q, idx) => {
+        const ans = answers[idx];
+        if (!ans) {
+          blank++;
+        } else if (ans === q.correct) {
+          correct++;
+        } else {
+          wrong++;
+          newFailsCount++;
+          // Guardar o incrementar en failedQuestions
+          const qId = q.id || `${q.topicTitle || 'tema'}-${q.question.slice(0, 28)}`;
+          const existing = state.failedQuestions.find((f) => f.id === qId || f.question === q.question);
+          if (existing) {
+            existing.timesFailed = (existing.timesFailed || 1) + 1;
+            existing.lastFailed = new Date().toLocaleDateString('es-ES');
+          } else {
+            state.failedQuestions.unshift({
+              id: qId,
+              topicTitle: q.topicTitle || state.exam.title,
+              question: q.question,
+              options: q.options,
+              correct: q.correct,
+              explanation: q.explanation,
+              timesFailed: 1,
+              lastFailed: new Date().toLocaleDateString('es-ES')
+            });
+          }
+        }
+      });
+
+      saveStorage();
+      state.exam.graded = true;
+      stopTimer();
+
+      const usePenalty = $('penaltyModeSelect').value === '3to1';
+      const rawScore = usePenalty ? Math.max(0, correct - wrong / 3) : correct;
+      const grade10 = ((rawScore / total) * 10).toFixed(2);
+
+      $('resCorrect').textContent = correct;
+      $('resWrong').textContent = wrong;
+      $('resBlank').textContent = blank;
+      $('resScore').textContent = grade10;
+      $('resGradeHeading').textContent = `Nota: ${grade10} / 10`;
+      $('resGradeSubtitle').textContent =
+        `${usePenalty ? 'Con penalización (3 mal = -1 bien)' : 'Sin penalización'} · Tiempo: ${formatTime(state.timerSeconds)}` +
+        (newFailsCount > 0 ? ` · ${newFailsCount} fallo(s) archivado(s) en «Preguntas falladas».` : ' · ¡Sin fallos!');
+
+      renderExam();
+      $('examResultsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // Extracción de PDF con pdf.js
+    async function extractPdfText(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      let text = '';
+      const maxPages = Math.min(pdf.numPages, 40);
+      for (let i = 1; i <= maxPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        text += content.items.map((item) => item.str).join(' ') + '\n';
+      }
+      return text.trim();
+    }
+
+    async function handleFileUpload(file) {
+      if (!file) return;
+      hideMessage();
+      const badge = $('uploadedFileBadge');
+      badge.textContent = `Procesando ${file.name}...`;
+      badge.classList.remove('hidden');
+
+      try {
+        if (!$('newTopicTitle').value.trim()) {
+          $('newTopicTitle').value = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+        }
+        let text = '';
+        if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+          text = await extractPdfText(file);
+        } else {
+          text = await file.text();
+        }
+        state.uploadedText = text;
+        $('newTopicText').value = text.slice(0, 20000);
+        badge.textContent = `Listo: ${file.name} (${text.length.toLocaleString()} caracteres)`;
+      } catch (err) {
+        badge.classList.add('hidden');
+        showMessage(`Error leyendo el archivo: ${err.message}`, 'error');
+      }
+    }
+
+    // Llamada a Gemini API
+    async function generateQuestionsWithGemini({ text, count, difficulty, avoidList = '' }) {
+      const key = state.apiKey || '';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(key)}`;
+
+      const prompt = `Eres un preparador experto de oposiciones en España.
+Genera EXACTAMENTE ${count} preguntas tipo test en español de dificultad "${difficulty}" basadas EXCLUSIVAMENTE en el siguiente temario.
+Cada pregunta debe tener 4 opciones (A, B, C, D), una sola correcta y una explicación técnica clara.
+${avoidList ? `Evita repetir estas preguntas:\n${avoidList}\n` : ''}
+TEMARIO:
+${text.slice(0, 28000)}`;
+
+      const payload = {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                question: { type: 'STRING' },
+                options: {
+                  type: 'OBJECT',
+                  properties: {
+                    A: { type: 'STRING' },
+                    B: { type: 'STRING' },
+                    C: { type: 'STRING' },
+                    D: { type: 'STRING' }
+                  },
+                  required: ['A', 'B', 'C', 'D']
+                },
+                correct: { type: 'STRING', enum: ['A', 'B', 'C', 'D'] },
+                explanation: { type: 'STRING' }
+              },
+              required: ['question', 'options', 'correct', 'explanation']
+            }
+          }
+        }
+      };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status} — revisa tu API Key de Gemini.`);
+      const data = await res.json();
+      const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawJson) throw new Error('Respuesta vacía del modelo.');
+      const parsed = JSON.parse(rawJson);
+      return parsed.map((q, i) => ({ ...q, id: `q-${Date.now()}-${i}` }));
+    }
+
+    // Exportar / Importar .json
+    function exportJson() {
+      const payload = {
+        app: 'Plataforma Oposiciones IA',
+        exportedAt: new Date().toISOString(),
+        topics: state.topics,
+        failedQuestions: state.failedQuestions
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `oposiciones-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showMessage('Copia de seguridad descargada correctamente.', 'success');
+    }
+
+    async function importJson(file) {
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!Array.isArray(data.topics)) throw new Error('El archivo no contiene una lista válida de temas.');
+        state.topics = data.topics;
+        state.failedQuestions = Array.isArray(data.failedQuestions) ? data.failedQuestions : [];
+        saveStorage();
+        switchTab('library');
+        showMessage(`Copia restaurada: ${state.topics.length} temas y ${state.failedQuestions.length} preguntas falladas.`, 'success');
+      } catch (err) {
+        showMessage(`Error al importar JSON: ${err.message}`, 'error');
+      }
+    }
+
+    // ==================== EVENTOS ====================
+    document.querySelectorAll('.nav-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    $('btnGoCreateFromLib').addEventListener('click', () => switchTab('create'));
+    $('btnExportJson').addEventListener('click', exportJson);
+    $('btnImportJson').addEventListener('click', () => $('importJsonInput').click());
+    $('importJsonInput').addEventListener('change', (e) => {
+      importJson(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    // Acciones en tarjetas de Biblioteca
+    $('libraryGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const topic = state.topics.find((t) => t.id === btn.dataset.id);
+      if (!topic) return;
+
+      if (action === 'start-topic') {
+        startExam({
+          title: topic.title,
+          mode: 'topic',
+          questions: topic.questions.map((q) => ({ ...q, topicTitle: topic.title }))
+        });
+      } else if (action === 'add-questions') {
+        state.addTargetTopicId = topic.id;
+        $('addModalTopicName').textContent = topic.title;
+        $('addQuestionsModal').classList.remove('hidden');
+      } else if (action === 'delete-topic') {
+        state.topics = state.topics.filter((t) => t.id !== topic.id);
+        saveStorage();
+        renderLibrary();
+        showMessage(`Tema "${topic.title}" eliminado.`, 'info');
+      }
+    });
+
+    // Acciones en Preguntas Falladas
+    $('btnStartFailedExam').addEventListener('click', () => {
+      if (state.failedQuestions.length === 0) return;
+      startExam({
+        title: `Repaso de Preguntas Falladas (${state.failedQuestions.length})`,
+        mode: 'failed',
+        questions: shuffle(state.failedQuestions)
+      });
+    });
+
+    $('btnClearFailedAll').addEventListener('click', () => {
+      state.failedQuestions = [];
+      saveStorage();
+      renderFailedView();
+      showMessage('Archivo de preguntas falladas vaciado.', 'info');
+    });
+
+    $('failedListContainer').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-remove-failed-id]');
+      if (!btn) return;
+      const id = btn.dataset.removeFailedId;
+      state.failedQuestions = state.failedQuestions.filter((q) => q.id !== id);
+      saveStorage();
+      renderFailedView();
+    });
+
+    // Mezclar temas
+    $('btnToggleAllMixTopics').addEventListener('click', () => {
+      const boxes = [...document.querySelectorAll('.mix-topic-checkbox')];
+      const allChecked = boxes.every((b) => b.checked);
+      boxes.forEach((b) => (b.checked = !allChecked));
+    });
+
+    $('btnStartMixedExam').addEventListener('click', () => {
+      const failedMode = document.querySelector('input[name="mixFailedMode"]:checked').value;
+      let pool = [];
+
+      if (failedMode === 'only') {
+        pool = [...state.failedQuestions];
+      } else {
+        const selectedIds = [...document.querySelectorAll('.mix-topic-checkbox:checked')].map((b) => b.value);
+        selectedIds.forEach((id) => {
+          const t = state.topics.find((item) => item.id === id);
+          if (t) {
+            pool.push(...t.questions.map((q) => ({ ...q, topicTitle: t.title })));
+          }
+        });
+        if (failedMode === 'include') {
+          pool.push(...state.failedQuestions);
+        }
+      }
+
+      if (pool.length === 0) {
+        showMessage('No hay preguntas disponibles con la selección actual.', 'warn');
+        return;
+      }
+
+      const shuffled = shuffle(pool);
+      const limitVal = $('mixCountSelect').value;
+      const finalQuestions = limitVal === 'all' ? shuffled : shuffled.slice(0, Number(limitVal));
+
+      startExam({
+        title: failedMode === 'only' ? 'Simulacro: Solo Preguntas Falladas' : 'Simulacro Mezclado',
+        mode: failedMode === 'only' ? 'failed' : 'mix',
+        questions: finalQuestions
+      });
+    });
+
+    // Subir / Crear tema
+    $('btnSaveApiKey').addEventListener('click', () => {
+      state.apiKey = $('geminiApiKeyInput').value.trim();
+      localStorage.setItem(KEYS.API_KEY, state.apiKey);
+      showMessage('API Key guardada localmente en tu navegador.', 'success');
+    });
+
+    const dropZone = $('dropZone');
+    dropZone.addEventListener('click', () => $('fileUploadInput').click());
+    $('fileUploadInput').addEventListener('change', (e) => handleFileUpload(e.target.files[0]));
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('drop-active');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drop-active'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('drop-active');
+      if (e.dataTransfer.files[0]) handleFileUpload(e.dataTransfer.files[0]);
+    });
+
+    $('btnClearTopicText').addEventListener('click', () => {
+      $('newTopicText').value = '';
+      state.uploadedText = '';
+      $('uploadedFileBadge').classList.add('hidden');
+    });
+
+    $('btnGenerateTopic').addEventListener('click', async () => {
+      const title = $('newTopicTitle').value.trim() || 'Nuevo Tema IA';
+      const text = $('newTopicText').value.trim() || state.uploadedText;
+      const count = Number($('genCountSelect').value) || 10;
+      const difficulty = $('genDiffSelect').value;
+
+      if (!text) {
+        showMessage('Sube un archivo o pega apuntes antes de generar el test.', 'warn');
+        return;
+      }
+
+      $('genSpinner').classList.remove('hidden');
+      $('btnGenerateTopic').disabled = true;
+      hideMessage();
+
+      try {
+        const questions = await generateQuestionsWithGemini({ text, count, difficulty });
+        const newTopic = {
+          id: 'topic-' + Date.now(),
+          title,
+          difficulty,
+          createdAt: new Date().toLocaleDateString('es-ES'),
+          sourceText: text.slice(0, 28000),
+          questions
+        };
+        state.topics.unshift(newTopic);
+        saveStorage();
+        $('newTopicTitle').value = '';
+        $('newTopicText').value = '';
+        $('uploadedFileBadge').classList.add('hidden');
+        switchTab('library');
+        showMessage(`Tema "${title}" creado con ${questions.length} preguntas.`, 'success');
+      } catch (err) {
+        showMessage(`No se pudo generar el test: ${err.message}`, 'error');
+      } finally {
+        $('genSpinner').classList.add('hidden');
+        $('btnGenerateTopic').disabled = false;
+      }
+    });
+
+    // Modal añadir preguntas extra
+    const closeAddModal = () => $('addQuestionsModal').classList.add('hidden');
+    $('btnCloseAddModal').addEventListener('click', closeAddModal);
+    $('btnCancelAddModal').addEventListener('click', closeAddModal);
+    $('btnConfirmAddExtra').addEventListener('click', async () => {
+      const topic = state.topics.find((t) => t.id === state.addTargetTopicId);
+      if (!topic || !topic.sourceText) {
+        showMessage('Este tema no tiene texto base guardado.', 'warn');
+        closeAddModal();
+        return;
+      }
+      const count = Number($('addExtraCount').value) || 5;
+      const difficulty = $('addExtraDiff').value;
+      const avoidList = topic.questions.map((q) => '- ' + q.question).join('\n');
+
+      $('addExtraSpinner').classList.remove('hidden');
+      $('btnConfirmAddExtra').disabled = true;
+
+      try {
+        const extra = await generateQuestionsWithGemini({ text: topic.sourceText, count, difficulty, avoidList });
+        topic.questions.push(...extra);
+        saveStorage();
+        closeAddModal();
+        renderLibrary();
+        showMessage(`Se añadieron ${extra.length} preguntas a "${topic.title}".`, 'success');
+      } catch (err) {
+        showMessage(`Error añadiendo preguntas: ${err.message}`, 'error');
+      } finally {
+        $('addExtraSpinner').classList.add('hidden');
+        $('btnConfirmAddExtra').disabled = false;
+      }
+    });
+
+    // Eventos del examen
+    $('examQuestionsContainer').addEventListener('click', (e) => {
+      const dismissBtn = e.target.closest('[data-dismiss-failed-id]');
+      if (dismissBtn) {
+        const fid = dismissBtn.dataset.dismissFailedId;
+        state.failedQuestions = state.failedQuestions.filter((q) => q.id !== fid);
+        saveStorage();
+        dismissBtn.textContent = 'Quitada ✓';
+        dismissBtn.disabled = true;
+        dismissBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 cursor-default shrink-0';
+        return;
+      }
+
+      if (state.exam.graded) return;
+      const btn = e.target.closest('.option-card');
+      if (!btn) return;
+      state.exam.answers[Number(btn.dataset.qidx)] = btn.dataset.opt;
+      renderExam();
+    });
+
+    $('btnGradeExam').addEventListener('click', gradeExam);
+    $('penaltyModeSelect').addEventListener('change', () => {
+      if (state.exam.graded) gradeExam();
+    });
+
+    const retryExam = () => {
+      state.exam.answers = {};
+      state.exam.graded = false;
+      resetTimer();
+      renderExam();
+    };
+    $('btnRetryExam').addEventListener('click', retryExam);
+    $('btnRetryBottom').addEventListener('click', retryExam);
+    $('btnBackToLibraryTop').addEventListener('click', () => switchTab('library'));
+    $('btnBackToLibraryResults').addEventListener('click', () => switchTab('library'));
+
+    $('btnToggleTimer').addEventListener('click', () => {
+      state.timerEnabled = !state.timerEnabled;
+      $('timerLabel').textContent = state.timerEnabled ? '(ON)' : '(OFF)';
+      if (state.timerEnabled && !state.exam.graded && state.activeTab === 'exam') {
+        startTimer();
+      } else {
+        stopTimer();
+      }
+    });
+
+    // Inicio
+    loadStorage();
+    switchTab('library');
+  </script>
+</body>
+</html>
